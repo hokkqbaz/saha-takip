@@ -55,6 +55,7 @@ table.sub{width:100%;border-left:3px solid var(--acc)}table.sub td:first-child{w
   <div id="view" style="display:grid;gap:12px;grid-template-columns:minmax(0,1fr)"></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -63,22 +64,36 @@ const hash=s=>{let a=2166136261,b=5381;for(const c of norm(s)){a=Math.imul(a^c.c
 const num=v=>{const n=parseInt(String(v??'').trim(),10);return Number.isFinite(n)&&n>=0?n:null};
 const sorted=(a,f)=>a.sort((x,y)=>f(x).localeCompare(f(y),'tr',{numeric:true}));
 
-let data={},db=null,dl=null,demo=false,ready=false;
+let data={},sb=null,dl=null,demo=false,ready=false;
+const SB_URL='https://amqgmktdbjrmkvqrmbyo.supabase.co';
+const SB_KEY='sb_publishable_6azBJCo-3sMhKgTKeiR29A_K8KbayOS';
 let ui={tab:'sokak',open:null,dk:'',proje:'*',kalan:false,q:'',edit:null,confirm:null};
 let imp=null,chain=Promise.resolve();
 const LS='gpon-saha';
 
 function say(t){const m=$('#msg');m.textContent=t;m.hidden=!t}
-function saveLocal(){if(db||demo)return;try{localStorage.setItem(LS,JSON.stringify(data))}catch(e){say('Bu cihaza kaydedilemedi. Listeyi indirip saklayın.')}}
+function saveLocal(){if(sb||demo)return;try{localStorage.setItem(LS,JSON.stringify(data))}catch(e){say('Bu cihaza kaydedilemedi. Listeyi indirip saklayın.')}}
 function merge(t,p){for(const k in p){const v=p[k];if(v&&typeof v==='object'){t[k]=merge({...(t[k]||{})},v)}else t[k]=v}return t}
 function write(op,id,body){
-  if(db&&!demo){
-    chain=chain.then(()=>{const r=db.doc('sokaklar/'+id);return op==='del'?r.delete():r[op](body)})
-      .catch(e=>say('Kayıt yapılamadı ('+(e.code||'hata')+'). Bağlantıyı ve yazma yetkinizi kontrol edip tekrar deneyin.'));
-  }else{
-    if(op==='del')delete data[id];else if(op==='set')data[id]=body;else data[id]=merge({...data[id]},body);
-    saveLocal();render();
-  }
+  if(sb&&!demo){
+    chain=chain.then(async()=>{
+      if(op==='del'){
+        const {error}=await sb.from('sokaklar').delete().eq('id',id);if(error)throw error;delete data[id];
+      }else{
+        let next=body;
+        if(op==='update'){
+          const {data:row,error:readError}=await sb.from('sokaklar').select('data').eq('id',id).maybeSingle();
+          if(readError)throw readError;
+          next=merge({...((row&&row.data)||data[id]||{})},body);
+        }
+        const {error}=await sb.from('sokaklar').upsert({id,data:next,updated_at:new Date().toISOString()});
+        if(error)throw error;data[id]=next;
+      }
+      if(!demo)render();
+    }).catch(e=>say('Kayıt yapılamadı: '+(e.message||'Supabase bağlantısını ve tablo izinlerini kontrol edin.')));
+  }else if(demo){
+    if(op==='del')delete data[id];else if(op==='set')data[id]=body;else data[id]=merge({...data[id]},body);render();
+  }else say('Ortak veritabanına bağlantı yok. Sayfayı yenileyip tekrar deneyin.');
 }
 
 const streets=()=>sorted(Object.entries(data).filter(([,s])=>ui.proje==='*'||(s.proje||'')===ui.proje),([,s])=>(s.proje||'')+' '+s.sokak);
@@ -123,7 +138,21 @@ function listHTML(){
 const dkKey=x=>JSON.stringify([x.s.proje||'',norm(x.b.dk)]);
 const DRAFT='gpon-dk-taslak';
 let drafts=[];try{drafts=JSON.parse(localStorage.getItem(DRAFT))||[]}catch{}
-const saveDrafts=()=>{try{localStorage.setItem(DRAFT,JSON.stringify(drafts))}catch{}};
+let remoteDraftIds=new Set(),draftChain=Promise.resolve();
+const draftId=(proje,ad)=>hash(keyOf(proje,ad));
+function saveDrafts(){
+  if(!sb||demo){try{localStorage.setItem(DRAFT,JSON.stringify(drafts))}catch{};return}
+  const rows=drafts.map(d=>({id:draftId(d.proje,d.ad),proje:d.proje||'',ad:d.ad}));
+  const ids=new Set(rows.map(r=>r.id));
+  draftChain=draftChain.then(async()=>{
+    if(rows.length){const {error}=await sb.from('dk_taslaklari').upsert(rows);if(error)throw error}
+    const removed=[...remoteDraftIds].filter(id=>!ids.has(id));
+    for(const id of removed){const {error}=await sb.from('dk_taslaklari').delete().eq('id',id);if(error)throw error}
+    remoteDraftIds=ids;
+  }).catch(e=>say('DK taslağı kaydedilemedi: '+(e.message||'Bağlantıyı kontrol edin.')));
+}
+function addDraft(proje,ad){if(!drafts.some(d=>keyOf(d.proje,d.ad)===keyOf(proje,ad))){drafts.push({proje,ad});saveDrafts()}}
+function removeDraft(key){drafts=drafts.filter(d=>keyOf(d.proje,d.ad)!==key);saveDrafts()}
 const keyOf=(proje,ad)=>JSON.stringify([proje,norm(ad)]);
 function dkGroups(){
   const m=new Map();all().filter(x=>x.b.dk).forEach(x=>{const k=dkKey(x);if(!m.has(k))m.set(k,{k,ad:x.b.dk,proje:x.s.proje||'',l:[]});m.get(k).l.push(x)});
@@ -173,7 +202,7 @@ function addToDK(){
   const sokak=sid?data[sid].sokak:text,id=sid||'s'+hash(g.proje+'|'+canon(text)),b={dk:g.ad,kil,kilNo:''};
   if(!old)b.no=no;
   if(!old||keyOf(g.proje,old.dk)!==g.k){b.dkOk=false;b.dkTarih=''}
-  if(!drafts.some(d=>keyOf(d.proje,d.ad)===g.k)){drafts.push({proje:g.proje,ad:g.ad});saveDrafts()}
+  addDraft(g.proje,g.ad)
   (ui.sokak??={})[g.k]=sokak;ui.onay=ui.uyari='';
   $('#n-sokak').value=sokak;$('#n-no').value='';$('#n-kil').value='';
   write(data[id]?'update':'set',id,data[id]?{binalar:{[bid||'b'+hash(no)]:b}}:{proje:g.proje,sokak,binalar:{['b'+hash(no)]:b}});
@@ -201,7 +230,7 @@ function saveGroups(g){
   }
   return n;
 }
-function leaveDemo(){if(demo){demo=false;data=real;$('#mode').textContent=db?'Kayıtlar çevrimiçi saklanıyor.':'Kayıtlar yalnızca bu cihazın tarayıcısında tutuluyor.'}}
+function leaveDemo(){if(demo){demo=false;data=real;$('#mode').textContent=sb?'Ortak veritabanı • çevrimiçi':'Bağlantı kurulamadı';}}
 function addTo(g,proje,sokak,no){
   const sid=findStreet(proje,sokak)||'s'+hash(proje+'|'+canon(sokak)),bid=findBld(sid,no)||'b'+hash(no);
   g[sid]??={proje:data[sid]?.proje??proje,sokak:data[sid]?.sokak??sokak,binalar:{}};
@@ -281,19 +310,19 @@ document.addEventListener('click',e=>{
   if(a==='dkvazgec'){ui.yeni=false;resetView();redraw();return}
   if(a==='dkkur'){
     const ad=$('#y-ad').value.trim(),proje=$('#y-proje')?.value??ui.yeniProje;if(!ad){say('DK adını yazın.');return}
-    const k=keyOf(proje,ad);if(!demo&&!dkGroups().some(g=>g.k===k)){drafts.push({proje,ad});saveDrafts()}
+    const k=keyOf(proje,ad);if(!demo&&!dkGroups().some(g=>g.k===k))addDraft(proje,ad)
     if(demo){say('Örnek veride yeni DK oluşturulamaz. Önce bina listenizi ekleyin.');return}
     say('');ui.yeni=false;ui.dk=k;ui.dkq='';if(ui.proje!=='*')ui.proje=proje;resetView();redraw();$('#n-sokak')?.focus();return;
   }
   if(a==='ekle'){addToDK();return}
   if(a==='dkedit'){const x=data[s].binalar[b];$('#n-sokak').value=data[s].sokak;$('#n-no').value=x.no;$('#n-kil').value=x.kil??'';$('#n-kil').focus();warn('Kıl sayısını değiştirip “Ekle”ye basın.');return}
-  if(a==='dkcikar'){const g=openGroup();if(!drafts.some(d=>keyOf(d.proje,d.ad)===g.k)){drafts.push({proje:g.proje,ad:g.ad});saveDrafts()}write('update',s,{binalar:{[b]:{dk:'',kil:null,kilNo:'',dkOk:false,dkTarih:''}}});redraw();return}
+  if(a==='dkcikar'){const g=openGroup();addDraft(g.proje,g.ad);write('update',s,{binalar:{[b]:{dk:'',kil:null,kilNo:'',dkOk:false,dkTarih:''}}});redraw();return}
   if(a==='dkok'||a==='dkdel'){
     const l=all().filter(x=>x.b.dk&&dkKey(x)===ui.dk),g={};
     if(a==='dkdel'&&ui.confirm!=='dk'){ui.confirm='dk';redraw();return}
     const ok=!l.every(x=>x.b.dkOk),pt=a==='dkdel'?{dk:'',kil:null,kilNo:'',dkOk:false,dkTarih:''}:{dkOk:ok,dkTarih:ok?new Date().toLocaleDateString('tr-TR'):''};
     l.forEach(x=>(g[x.sid]??={})[x.bid]=pt);
-    if(a==='dkdel'){drafts=drafts.filter(d=>keyOf(d.proje,d.ad)!==ui.dk);saveDrafts();ui.dk='';resetView()}
+    if(a==='dkdel'){removeDraft(ui.dk);ui.dk='';resetView()}
     ui.confirm=null;for(const sid in g)write('update',sid,{binalar:g[sid]});
     redraw();return;
   }
@@ -365,25 +394,30 @@ async function exportCSV(){
   try{await navigator.clipboard.writeText(csv);say('Liste panoya kopyalandı.')}catch{say('Aşağıdaki metni seçip kopyalayın.')}
 }
 
-function localMode(){
-  db=null;try{data=JSON.parse(localStorage.getItem(LS))||{}}catch{data={}}
-  ready=true;$('#mode').textContent='Kayıtlar yalnızca bu cihazın tarayıcısında tutuluyor.';redraw();
-}
 redraw();
+async function refreshShared(showError=false){
+  if(!sb)return;
+  const [sr,dr]=await Promise.all([
+    sb.from('sokaklar').select('id,data'),
+    sb.from('dk_taslaklari').select('id,proje,ad')
+  ]);
+  if(sr.error)throw sr.error;if(dr.error)throw dr.error;
+  const next={};for(const row of (sr.data||[]))next[row.id]=row.data||{};
+  const nextDrafts=(dr.data||[]).map(row=>({proje:row.proje||'',ad:row.ad}));
+  remoteDraftIds=new Set((dr.data||[]).map(row=>row.id));
+  if(demo){real=next;return}
+  const changed=JSON.stringify(data)!==JSON.stringify(next)||JSON.stringify(drafts)!==JSON.stringify(nextDrafts);
+  data=next;drafts=nextDrafts;ready=true;
+  $('#mode').textContent='Ortak veritabanı • çevrimiçi';
+  if(changed||showError)render();
+}
 (async()=>{
-  if(!window.claude?.use){localMode();return}
-  dl=await claude.use('downloads');
-  const d=await claude.use('db');
-  if(!d){localMode();return}
-  db=d;
-  const timer=setTimeout(()=>say('Kayıtlara henüz ulaşılamadı. İnternet bağlantısını kontrol edin.'),10000);
-  db.collection('sokaklar').limit(1000).onSnapshot(q=>{
-    const next={};q.docs.forEach(x=>next[x.id]=x.data());
-    if(!q.metadata.fromCache){clearTimeout(timer);if($('#msg').textContent.startsWith('Kayıtlara'))say('')}
-    ready=true;
-    if(demo){real=next;return}
-    data=next;$('#mode').textContent='Kayıtlar çevrimiçi saklanıyor.';render();
-  },()=>{clearTimeout(timer);say('Kayıtlar okunamadı. Sayfayı yenileyip tekrar deneyin.')});
+  try{
+    if(!window.supabase?.createClient)throw new Error('Supabase kütüphanesi yüklenemedi.');
+    sb=window.supabase.createClient(SB_URL,SB_KEY);
+    await refreshShared(true);
+    setInterval(()=>refreshShared().catch(e=>say('Veriler yenilenemedi: '+(e.message||'Bağlantıyı kontrol edin.'))),5000);
+  }catch(e){$('#mode').textContent='Veritabanı bağlantısı kurulamadı';say('Supabase bağlantısı başarısız: '+(e.message||'SQL tablolarını ve erişim izinlerini kontrol edin.'));}
 })();
 </script>
 
