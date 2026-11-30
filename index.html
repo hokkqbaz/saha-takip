@@ -1,0 +1,390 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>GPON Saha Takip</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Düzen: üstte özet, sekmeler, tek sütun liste. Telefonda eldivenle bile basılabilen büyük hedefler. */
+:root{--bg:#eef1f4;--card:#fff;--fg:#15202b;--mut:#566575;--line:#d3dbe3;--acc:#0b5cad;--on:#fff;--ok:#17794a;--okbg:#e3f3ea;--warn:#8a5300;--bad:#b3261e;
+--f:"IBM Plex Sans",system-ui,sans-serif;--m:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161d;--card:#19222c;--fg:#e6edf3;--mut:#9babbb;--line:#2e3b49;--acc:#6db3ff;--on:#08131f;--ok:#58d090;--okbg:#15352a;--warn:#f0b557;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10161d;--card:#19222c;--fg:#e6edf3;--mut:#9babbb;--line:#2e3b49;--acc:#6db3ff;--on:#08131f;--ok:#58d090;--okbg:#15352a;--warn:#f0b557;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--f)}
+main{max-width:720px;margin:auto;padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0}
+.mut{color:var(--mut);font-size:13px}.m{font-family:var(--m);font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats b{display:block;font:600 22px var(--m)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 12px;min-height:42px;max-width:100%}
+button{cursor:pointer}button.p{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+button.bad{color:var(--bad)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+nav button[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>.grow{flex:1;min-width:0}
+.head{all:unset;cursor:pointer;display:grid;gap:6px;overflow-wrap:anywhere}.head:focus-visible{outline:3px solid var(--acc)}
+.chip{font:500 12px var(--m);border:1px solid var(--line);border-radius:4px;padding:2px 7px;white-space:nowrap}
+.chip.ok{background:var(--okbg);color:var(--ok);border-color:transparent}.chip.w{color:var(--warn)}
+.b{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:8px;overflow-wrap:anywhere}
+.tick{width:48px;height:48px;padding:0;font-size:22px}
+.b.done .tick{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.kil{text-align:right}.kil b{display:block;font:600 22px var(--m)}
+.edit{all:unset;cursor:pointer;color:var(--acc);font-size:13px;padding:4px 0}.edit:focus-visible{outline:3px solid var(--acc)}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.form label{display:grid;gap:3px;font-size:13px;color:var(--mut);min-width:0}.form input,.form select{width:100%;color:var(--fg)}
+.full,.form label:has(input.full){grid-column:1/-1}
+textarea{width:100%;min-height:130px;font:13px var(--m);white-space:pre}
+.stack{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.acc{border:1px solid var(--line);border-radius:8px;padding:10px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr);background:var(--card)}.acc.done{border-color:var(--ok);background:var(--okbg)}
+table.sub{width:100%;border-left:3px solid var(--acc)}table.sub td:first-child{white-space:normal;overflow-wrap:anywhere}table.sub .edit{text-align:left;color:var(--fg);text-decoration:underline dotted}
+.entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end;border-top:1px solid var(--line);padding-top:8px}.entry label{display:grid;gap:3px;font-size:13px;color:var(--mut);min-width:0}.entry input{width:100%;color:var(--fg)}.entry .wide,.entry button{grid-column:1/-1}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px}td,th{border:1px solid var(--line);padding:4px 8px;text-align:left;white-space:nowrap}
+.note{border:1px dashed var(--warn);color:var(--warn);border-radius:6px;padding:8px 10px;font-size:13px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<main>
+  <header><h1>GPON Saha Takip</h1><div class="mut" id="mode">Bağlanıyor…</div></header>
+  <div id="msg" class="note" role="status" hidden></div>
+  <section class="card" id="sum"></section>
+  <nav role="tablist">
+    <button role="tab" data-tab="sokak">Sokaklar</button>
+    <button role="tab" data-tab="dk">DK</button>
+    <button role="tab" data-tab="ekle">Veri ekle</button>
+  </nav>
+  <div id="view" style="display:grid;gap:12px;grid-template-columns:minmax(0,1fr)"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const norm=s=>String(s??'').trim().toLocaleLowerCase('tr').replace(/\s+/g,' ');
+const hash=s=>{let a=2166136261,b=5381;for(const c of norm(s)){a=Math.imul(a^c.charCodeAt(0),16777619);b=Math.imul(b,33)^c.charCodeAt(0)}return (a>>>0).toString(36)+(b>>>0).toString(36)};
+const num=v=>{const n=parseInt(String(v??'').trim(),10);return Number.isFinite(n)&&n>=0?n:null};
+const sorted=(a,f)=>a.sort((x,y)=>f(x).localeCompare(f(y),'tr',{numeric:true}));
+
+let data={},db=null,dl=null,demo=false,ready=false;
+let ui={tab:'sokak',open:null,dk:'',proje:'*',kalan:false,q:'',edit:null,confirm:null};
+let imp=null,chain=Promise.resolve();
+const LS='gpon-saha';
+
+function say(t){const m=$('#msg');m.textContent=t;m.hidden=!t}
+function saveLocal(){if(db||demo)return;try{localStorage.setItem(LS,JSON.stringify(data))}catch(e){say('Bu cihaza kaydedilemedi. Listeyi indirip saklayın.')}}
+function merge(t,p){for(const k in p){const v=p[k];if(v&&typeof v==='object'){t[k]=merge({...(t[k]||{})},v)}else t[k]=v}return t}
+function write(op,id,body){
+  if(db&&!demo){
+    chain=chain.then(()=>{const r=db.doc('sokaklar/'+id);return op==='del'?r.delete():r[op](body)})
+      .catch(e=>say('Kayıt yapılamadı ('+(e.code||'hata')+'). Bağlantıyı ve yazma yetkinizi kontrol edip tekrar deneyin.'));
+  }else{
+    if(op==='del')delete data[id];else if(op==='set')data[id]=body;else data[id]=merge({...data[id]},body);
+    saveLocal();render();
+  }
+}
+
+const streets=()=>sorted(Object.entries(data).filter(([,s])=>ui.proje==='*'||(s.proje||'')===ui.proje),([,s])=>(s.proje||'')+' '+s.sokak);
+const blds=s=>sorted(Object.entries(s.binalar||{}),([,b])=>String(b.no));
+const all=()=>streets().flatMap(([sid,s])=>blds(s).map(([bid,b])=>({sid,bid,s,b})));
+const total=(list,k)=>list.reduce((t,b)=>t+(b[k]||0),0);
+
+function renderSum(){
+  const a=all().map(x=>x.b),left=a.filter(b=>!b.ok),d=a.length-left.length;
+  $('#sum').innerHTML=`<div class="stats"><div><b>${d}/${a.length}</b><span class="mut">bina yapıldı</span></div><div><b>${total(left,'s8')}</b><span class="mut">kalan 1:8</span></div><div><b>${total(left,'s4')}</b><span class="mut">kalan 1:4</span></div></div><div class="bar"><i style="width:${a.length?d/a.length*100:0}%"></i></div>`;
+}
+
+function formHTML(sid,bid){
+  const s=data[sid],b=bid?s.binalar[bid]:{};
+  const f=(k,l,v,t='text')=>`<label>${l}<input id="f-${k}" ${t==='n'?'type="number" min="0" inputmode="numeric"':''} value="${esc(v)}"></label>`;
+  return `<div class="form full">${bid?'':f('no','Bina no / adı','')}${f('dk','DK',b.dk)}${f('kil','Kıl sayısı',b.kil,'n')}${f('s8','1:8 adet',b.s8,'n')}${f('s4','1:4 adet',b.s4,'n')}<label class="full">Not<input id="f-not" value="${esc(b.not)}"></label>
+  <div class="row full"><button class="p" data-a="save">Kaydet</button><button data-a="cancel">Vazgeç</button>${bid?`<button class="bad" data-a="delb">${ui.confirm==='b'?'Silmeyi onayla':'Binayı sil'}</button>`:''}</div></div>`;
+}
+function bHTML({sid,bid,s,b},withStreet){
+  const ed=ui.edit&&ui.edit[0]===sid&&ui.edit[1]===bid;
+  return `<div class="b ${b.ok?'done':''}"><button class="tick" data-a="tick" data-s="${esc(sid)}" data-b="${esc(bid)}" aria-pressed="${!!b.ok}" aria-label="${esc(b.no)} yapıldı">${b.ok?'✓':''}</button>
+  <div><strong>${withStreet?esc(s.sokak)+' ':''}No: ${esc(b.no)}</strong><div class="row">${(b.s8||0)+(b.s4||0)>1?`<span class="chip w">${(b.s8||0)+(b.s4||0)} splitter</span>`:''}${b.s8?`<span class="chip">1:8 × ${esc(b.s8)}</span>`:''}${b.s4?`<span class="chip">1:4 × ${esc(b.s4)}</span>`:''}<span class="chip ${b.dk?'':'w'}">${b.dk?esc(b.dk):'DK yok'}</span>${b.ok&&b.tarih?`<span class="chip ok">${esc(b.tarih)}</span>`:''}</div>${b.not?`<div class="mut">${esc(b.not)}</div>`:''}<button class="edit" data-a="edit" data-s="${esc(sid)}" data-b="${esc(bid)}">Düzenle</button></div>
+  <div class="kil"><b>${b.kil??'?'}</b><span class="mut">kıl${b.kilNo?' '+esc(b.kilNo):''}</span></div></div>${ed?formHTML(sid,bid):''}`;
+}
+
+function emptyHTML(){return `<div class="card"><h2>Henüz bina yok</h2><div class="mut">“Veri ekle” sekmesinden BDK listesini Excel dosyası veya kopyala-yapıştır ile ekleyin.</div><div class="row"><button class="p" data-a="go">Veri ekle</button><button data-a="demo">Örnekle dene</button></div></div>`}
+
+function sokakHTML(){
+  if(!Object.keys(data).length)return emptyHTML();
+  const projs=[...new Set(Object.values(data).map(s=>s.proje||''))].sort();
+  let h=`<div class="row">${projs.length>1?`<select id="proje" aria-label="Proje"><option value="*">Tüm projeler</option>${projs.map(p=>`<option value="${esc(p)}" ${p===ui.proje?'selected':''}>${esc(p||'Projesiz')}</option>`).join('')}</select>`:''}<input id="q" class="grow" placeholder="Sokak ara" value="${esc(ui.q)}"><button data-a="kalan" aria-pressed="${ui.kalan}">${ui.kalan?'✓ ':''}Sadece kalanlar</button></div><div id="list" style="display:grid;gap:12px;grid-template-columns:minmax(0,1fr)">${listHTML()}</div>`;
+  return h+`<div class="row"><button data-a="csv">Listeyi indir / kopyala (CSV)</button></div><textarea id="csvout" hidden readonly></textarea>`;
+}
+function listHTML(){
+  return streets().filter(([,s])=>norm(s.sokak).includes(norm(ui.q))).map(([sid,s])=>{
+    const l=blds(s),a=l.map(x=>x[1]),d=a.filter(b=>b.ok).length,open=ui.open===sid;
+    if(ui.kalan&&a.length&&d===a.length)return '';
+    return `<article class="card"><button class="head" data-a="open" data-s="${esc(sid)}" aria-expanded="${open}"><div class="row"><h2 class="grow">${open?'▾':'▸'} ${esc(s.sokak)}</h2><span class="chip ${a.length&&d===a.length?'ok':''}">${d}/${a.length} bina</span></div>${s.proje?`<span class="mut">${esc(s.proje)}</span>`:''}<span class="mut">Toplam splitter: <b class="m">${total(a,'s8')}</b> adet 1:8, <b class="m">${total(a,'s4')}</b> adet 1:4. Kalan: <b class="m">${total(a.filter(b=>!b.ok),'s8')}</b> / <b class="m">${total(a.filter(b=>!b.ok),'s4')}</b></span></button>
+    ${open?l.filter(([,b])=>!ui.kalan||!b.ok).map(([bid,b])=>bHTML({sid,bid,s,b})).join('')+(ui.edit&&ui.edit[0]===sid&&!ui.edit[1]?formHTML(sid,null):`<div class="row"><button data-a="addb" data-s="${esc(sid)}">Bina ekle</button><button class="bad" data-a="dels" data-s="${esc(sid)}">${ui.confirm===sid?'Silmeyi onayla':'Sokağı sil'}</button></div>`):''}</article>`}).join('')||'<div class="mut">Gösterilecek sokak yok.</div>';
+}
+
+const dkKey=x=>JSON.stringify([x.s.proje||'',norm(x.b.dk)]);
+const DRAFT='gpon-dk-taslak';
+let drafts=[];try{drafts=JSON.parse(localStorage.getItem(DRAFT))||[]}catch{}
+const saveDrafts=()=>{try{localStorage.setItem(DRAFT,JSON.stringify(drafts))}catch{}};
+const keyOf=(proje,ad)=>JSON.stringify([proje,norm(ad)]);
+function dkGroups(){
+  const m=new Map();all().filter(x=>x.b.dk).forEach(x=>{const k=dkKey(x);if(!m.has(k))m.set(k,{k,ad:x.b.dk,proje:x.s.proje||'',l:[]});m.get(k).l.push(x)});
+  if(!demo)for(const d of drafts){const k=keyOf(d.proje,d.ad);if(!m.has(k)&&(ui.proje==='*'||d.proje===ui.proje))m.set(k,{k,ad:d.ad,proje:d.proje,l:[]})}
+  return sorted([...m.values()],g=>g.proje+' '+g.ad);
+}
+const fold=v=>canon(v).replace(/[çğöşü]/g,c=>({ç:'c',ğ:'g',ö:'o',ş:'s',ü:'u'})[c]);
+const projStreets=proje=>Object.entries(data).filter(([,s])=>(s.proje||'')===proje);
+// "şahin" yazmak yeterli: tam ad, eksiz ad, sonra tek adaylı başlangıç eşleşmesi
+function matchStreet(proje,text){
+  const t=fold(text),l=projStreets(proje),bare=v=>v.replace(/ (sk|cd)$/,'');if(!t)return null;
+  for(const test of [v=>v===t,v=>bare(v)===t,v=>v.startsWith(t)]){const f=l.filter(([,s])=>test(fold(s.sokak)));if(f.length===1)return f[0][0];if(f.length>1)return null}
+  return null;
+}
+const noList=sid=>sid?blds(data[sid]).filter(([,b])=>!b.dk).map(([,b])=>`<option value="${esc(b.no)}">`).join(''):'';
+function entryHTML(g){
+  const last=ui.sokak?.[g.k]??g.l[g.l.length-1]?.s.sokak??'';
+  return `<div class="entry"><label class="wide">Sokak adı<input id="n-sokak" list="n-sokaklar" autocomplete="off" enterkeyhint="next" value="${esc(last)}"></label><label>Bina no<input id="n-no" list="n-nolar" autocomplete="off" enterkeyhint="next"></label><label>Kıl sayısı<input id="n-kil" type="number" min="1" inputmode="numeric" enterkeyhint="done"></label><button class="p" data-a="ekle">Ekle</button>
+  <datalist id="n-sokaklar">${projStreets(g.proje).map(([,s])=>`<option value="${esc(s.sokak)}">`).join('')}</datalist><datalist id="n-nolar">${noList(matchStreet(g.proje,last))}</datalist></div><div id="n-msg" class="note" role="status" ${ui.uyari?'':'hidden'}>${esc(ui.uyari||'')}</div>`;
+}
+function dkListHTML(gs){
+  const many=new Set(gs.map(g=>g.proje)).size>1;
+  return gs.filter(g=>g.k===ui.dk||norm(g.ad+' '+g.l.map(x=>x.s.sokak+' '+x.b.no).join(' ')).includes(norm(ui.dkq||''))).map(g=>{
+    const bs=g.l.map(x=>x.b),ok=bs.length>0&&bs.every(b=>b.dkOk),open=ui.dk===g.k,miss=bs.filter(b=>b.kil==null).length;
+    return `<article class="acc ${ok?'done':''}"><button class="head" data-a="dkopen" data-s="${esc(g.k)}" aria-expanded="${open}"><div class="row"><strong class="grow">${open?'▾':'▸'} ${esc(g.ad)}</strong>${ok?'<span class="chip ok">✓ tamam</span>':''}</div><span class="mut">${many&&g.proje?esc(g.proje)+' · ':''}${bs.length} bina · ${total(bs,'kil')} kıl${miss?` · ${miss} binada kıl yok`:''}</span></button>
+    ${open?`${bs.length?`<table class="sub"><tr><th>Bina</th><th>Kıl</th><th></th></tr>${g.l.map(({sid,bid,s,b})=>`<tr><td><button class="edit" data-a="dkedit" data-s="${esc(sid)}" data-b="${esc(bid)}">${esc(s.sokak)} <b>No: ${esc(b.no)}</b></button></td><td class="m">${b.kil??'?'}</td><td><button data-a="dkcikar" data-s="${esc(sid)}" data-b="${esc(bid)}" aria-label="${esc(s.sokak+' '+b.no)} DK’dan çıkar">✕</button></td></tr>`).join('')}</table>`:''}
+    ${entryHTML(g)}${ok?`<span class="mut">Tamamlandı: ${esc(bs[0].dkTarih)}</span>`:''}<div class="row">${bs.length?`<button class="${ok?'':'p'} grow" data-a="dkok">${ok?'Tamamlandı işaretini geri al':'DK tamamlandı'}</button>`:''}<button class="bad" data-a="dkdel">${ui.confirm==='dk'?'Silmeyi onayla':'DK’yı sil'}</button></div>`:''}</article>`}).join('')||'<div class="mut">Gösterilecek DK yok.</div>';
+}
+function dkHTML(){
+  if(!Object.keys(data).length)return emptyHTML();
+  const gs=dkGroups(),pr=[...new Set(Object.values(data).map(s=>s.proje||''))].sort();
+  const add=ui.yeni?`<div class="card"><div class="form">${pr.length>1?`<label class="full">Proje<select id="y-proje">${pr.map(p=>`<option value="${esc(p)}" ${p===ui.yeniProje?'selected':''}>${esc(p||'Projesiz')}</option>`).join('')}</select></label>`:''}<label class="full">DK adı<input id="y-ad" autocomplete="off" enterkeyhint="done"></label><div class="row full"><button class="p" data-a="dkkur">Oluştur</button><button data-a="dkvazgec">Vazgeç</button></div></div></div>`:'<button class="p" data-a="dkyeni">+ DK ekle</button>';
+  return `${add}<div class="mut">${gs.filter(g=>g.l.length&&g.l.every(x=>x.b.dkOk)).length}/${gs.length} DK tamamlandı</div><input id="dkq" placeholder="DK, sokak veya bina ara" value="${esc(ui.dkq||'')}"><div id="dklist" class="stack">${dkListHTML(gs)}</div>`;
+}
+const openGroup=()=>dkGroups().find(g=>g.k===ui.dk);
+function warn(t){ui.uyari=t;const m=$('#n-msg');m.textContent=t;m.hidden=!t}
+function addToDK(){
+  const g=openGroup(),text=$('#n-sokak').value.trim(),no=cleanNo($('#n-no').value),kil=num($('#n-kil').value);
+  if(!text||!no||!kil){warn('Sokak adı, bina no ve kıl sayısını (en az 1) yazın.');return}
+  let sid=matchStreet(g.proje,text);
+  if(!sid){const f=projStreets(g.proje).filter(([,s])=>fold(s.sokak).startsWith(fold(text)));if(f.length>1){warn('Birden fazla sokak uyuyor: '+f.map(([,s])=>s.sokak).join(', ')+'. Adını tam yazın.');return}}
+  const bid=sid&&findBld(sid,no),old=bid&&data[sid].binalar[bid],sig=[g.k,sid||fold(text),no].join('|');
+  let ask='';
+  if(!old)ask=`${sid?data[sid].sokak:text} No: ${no} bina listesinde yok. Yine de eklemek için tekrar “Ekle”ye basın.`;
+  else if(old.dk&&keyOf(g.proje,old.dk)!==g.k)ask=`Bu bina “${old.dk}” içinde. Buraya taşımak için tekrar “Ekle”ye basın.`;
+  if(ask&&ui.onay!==sig){ui.onay=sig;warn(ask);return}
+  const sokak=sid?data[sid].sokak:text,id=sid||'s'+hash(g.proje+'|'+canon(text)),b={dk:g.ad,kil,kilNo:''};
+  if(!old)b.no=no;
+  if(!old||keyOf(g.proje,old.dk)!==g.k){b.dkOk=false;b.dkTarih=''}
+  if(!drafts.some(d=>keyOf(d.proje,d.ad)===g.k)){drafts.push({proje:g.proje,ad:g.ad});saveDrafts()}
+  (ui.sokak??={})[g.k]=sokak;ui.onay=ui.uyari='';
+  $('#n-sokak').value=sokak;$('#n-no').value='';$('#n-kil').value='';
+  write(data[id]?'update':'set',id,data[id]?{binalar:{[bid||'b'+hash(no)]:b}}:{proje:g.proje,sokak,binalar:{['b'+hash(no)]:b}});
+  redraw();$('#n-no')?.focus();
+}
+const resetView=()=>{ui.uyari=ui.onay='';ui.confirm=null;$('#view').innerHTML=''};
+
+const canon=v=>norm(v).replace(/ı/g,'i').split(/[\s.]+/).filter(Boolean).map(t=>/^(sk|sok|sokak|sokağı)$/.test(t)?'sk':/^(cd|cad|cadde|caddesi)$/.test(t)?'cd':t).join(' ');
+const cleanNo=v=>String(v??'').replace(/^\s*no\s*[:.]?\s*/i,'').replace(/\s+/g,'');
+function findStreet(proje,sokak){
+  const c=canon(sokak),l=Object.entries(data).filter(([,s])=>canon(s.sokak)===c),same=l.find(([,s])=>(s.proje||'')===proje);
+  return same?same[0]:(!proje&&l.length===1?l[0][0]:null);
+}
+const findBld=(sid,no)=>Object.keys(data[sid]?.binalar||{}).find(k=>norm(cleanNo(data[sid].binalar[k].no))===norm(no));
+function fibers(v){
+  const n=(String(v).match(/\d+/g)||[]).map(Number);if(!n.length)return [];
+  if(n.length===2&&n[1]>=n[0]&&n[1]-n[0]<48||String(v).includes('..')){const a=Math.min(...n),z=Math.max(...n);return z-a<96?Array.from({length:z-a+1},(_,i)=>a+i):[]}
+  return [...new Set(n)];
+}
+function saveGroups(g){
+  let n=0;
+  for(const [sid,s] of Object.entries(g)){
+    for(const [bid,b] of Object.entries(s.binalar)){const o=data[sid]?.binalar?.[bid];if(o){delete b.no;if(b.dk&&norm(o.dk)!==norm(b.dk)){b.dkOk=false;b.dkTarih=''}}n++}
+    write(data[sid]?'update':'set',sid,data[sid]?{binalar:s.binalar}:s);
+  }
+  return n;
+}
+function leaveDemo(){if(demo){demo=false;data=real;$('#mode').textContent=db?'Kayıtlar çevrimiçi saklanıyor.':'Kayıtlar yalnızca bu cihazın tarayıcısında tutuluyor.'}}
+function addTo(g,proje,sokak,no){
+  const sid=findStreet(proje,sokak)||'s'+hash(proje+'|'+canon(sokak)),bid=findBld(sid,no)||'b'+hash(no);
+  g[sid]??={proje:data[sid]?.proje??proje,sokak:data[sid]?.sokak??sokak,binalar:{}};
+  return g[sid].binalar[bid]??={no};
+}
+
+const FIELDS=[['sokak','Sokak',/sokak|cadde|^sk|^cd/],['no','Bina no',/^(bina |kap[ıi] )?no\.?$|bina no|kap[ıi] no|^bina$/],['tip','Splitter tipi',/tip|splitter|spl[iı]t/],['adet','Splitter adedi',/adet|aded|miktar/],['s8','1:8 adet (ayrı sütunsa)',/1\s*[:\/x]\s*8/],['s4','1:4 adet (ayrı sütunsa)',/1\s*[:\/x]\s*4/],['dk','DK',/^dk|dağıtım|dagitim/],['kil','Kıl sayısı',/k[ıi]l( |$)|fiber|core/]];
+const RE=k=>FIELDS.find(f=>f[0]===k)[2];
+const headerAt=rows=>rows.slice(0,30).findIndex(r=>r.some(c=>RE('sokak').test(norm(c)))&&r.some(c=>RE('no').test(norm(c))));
+function ekleHTML(){
+  let h=`<div class="card"><h2>Bina listesi (Excel)</h2><div class="mut">İlk satır sütun başlıkları olmalı. Aynı listeyi tekrar yükleyebilirsiniz: aynı sokak ve bina numarası tek kayıtta birleşir, yapıldı işaretleri korunur.</div>
+  <label>Excel / CSV dosyası<br><input type="file" id="file" accept=".xlsx,.xls,.csv"></label>
+  <div class="mut">veya Excel’den kopyalayıp buraya yapıştırın:</div><textarea id="paste" placeholder="Sokak&#9;Bina No&#9;DK&#9;Kıl&#9;1:8&#9;1:4"></textarea><div class="row"><button class="p" data-a="parse">Yapıştırılanı oku</button></div></div>`;
+  if(imp){
+    h+=`<div class="card"><h2>Sütunları eşleştir</h2>${imp.sheets&&imp.sheets.length>1?`<label class="mut">Sayfa <select id="sheet">${imp.sheets.map(n=>`<option ${n===imp.sheet?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}<div class="form"><label class="full">Proje adı (isteğe bağlı, iki listede aynı yazın)<input id="pname" value="${esc(imp.proje)}"></label>${FIELDS.map(([k,l])=>`<label>${l}<select data-map="${k}"><option value="-1">Yok</option>${imp.head.map((c,i)=>!c?'':`<option value="${i}" ${imp.map[k]===i?'selected':''}>${esc(c||'Sütun '+(i+1))}</option>`).join('')}</select></label>`).join('')}</div>
+    <div class="scroll"><table><tr>${imp.head.map(c=>c?`<th>${esc(c)}</th>`:'').join('')}</tr>${imp.rows.slice(0,4).map(r=>`<tr>${imp.head.map((c,i)=>c?`<td>${esc(r[i])}</td>`:'').join('')}</tr>`).join('')}</table></div>
+    <div class="row"><button class="p" data-a="import">${imp.rows.length} satırı ekle</button><button data-a="noimp">Vazgeç</button></div></div>`;
+  }
+  return h;
+}
+function setRows(rows,extra={}){
+  rows=rows.filter(r=>r.some(c=>String(c??'').trim()));
+  const at=Math.max(0,headerAt(rows)),title=rows.slice(0,at).flat().map(c=>String(c??'').trim()).find(c=>/proje/i.test(c));
+  rows=rows.slice(at);
+  if(rows.length<2){say('Okunacak satır bulunamadı. Sokak ve No başlıklı bir satır ile en az bir bina satırı gerekli.');imp=null;render.force=true;render();return}
+  const head=Array.from(rows[0],c=>String(c??'').trim()),map={},used=new Set;
+  for(const k of ['s8','s4','adet','tip','sokak','kil','dk','no']){const i=head.findIndex((c,i)=>c&&!used.has(i)&&RE(k).test(norm(c)));map[k]=i;if(i>=0)used.add(i)}
+  imp={head,rows:rows.slice(1),map,proje:title||'',...extra};say('');render.force=true;render();
+}
+function openBook(book){
+  const vis=book.SheetNames.filter((n,i)=>!book.Workbook?.Sheets?.[i]?.Hidden),names=vis.length?vis:book.SheetNames;
+  const n=names.find(n=>headerAt(sheetRows(book,n))>=0)||names[0];
+  setRows(sheetRows(book,n),{book,sheets:names,sheet:n});
+}
+function doImport(){
+  leaveDemo();
+  const m=imp.map,proje=imp.proje.trim();
+  if(m.sokak<0||m.no<0){say('Sokak ve Bina no sütunlarını seçin.');return}
+  const g={},seen=new Set;let skip=0,n=0;
+  for(const r of imp.rows){
+    const v=k=>m[k]>=0?String(r[m[k]]??'').trim():'';
+    const sokak=v('sokak'),no=v('no');if(!sokak||!no){skip++;continue}
+    const b=addTo(g,proje,sokak,cleanNo(no));
+    if(v('dk'))b.dk=v('dk');
+    for(const k of ['kil','s8','s4'])if(num(v(k))!=null)b[k]=num(v(k));
+    const adet=num(v('adet'));let hit=false;
+    for(const t of v('tip').matchAll(/(?:(\d+)\s*(?:adet|tane|x|\*|×)\s*)?1\s*[:\/x]\s*0?([48])(?!\d)/gi)){
+      const k='s'+t[2];if(m[k]<0){if(!hit){b.s8??=0;b.s4??=0;hit=true;if(!seen.has(b)){seen.add(b);b.s8=b.s4=0}}b[k]+=+t[1]||(adet??1)}
+    }
+  }
+  n=saveGroups(g);
+  if(!n){say('Hiç bina eklenemedi. Sütun eşleştirmesini kontrol edin.');return}
+  imp=null;ui.tab='sokak';ui.proje='*';say(`${n} bina işlendi.${skip?` Sokak veya bina no boş olan ${skip} satır atlandı.`:''}`);render();
+}
+
+function render(){
+  renderSum();
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===ui.tab));
+  const keep={};document.querySelectorAll('#view .form input[id], #view .entry input[id], #paste').forEach(i=>keep[i.id]=i.value);
+  const f=document.activeElement?.id;
+  if(ui.tab==='ekle'&&$('#file')&&!render.force)return;
+  render.force=false;
+  $('#view').innerHTML=ui.tab==='sokak'?sokakHTML():ui.tab==='dk'?dkHTML():ekleHTML();
+  for(const id in keep){const e=document.getElementById(id);if(e)e.value=keep[id]}
+  if(f)document.getElementById(f)?.focus();
+}
+const redraw=()=>{render.force=true;render()};
+let real={};
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.tab){ui.tab=t.dataset.tab;ui.edit=ui.confirm=null;redraw();return}
+  const a=t.dataset.a,s=t.dataset.s,b=t.dataset.b;if(!a)return;
+  if(a==='tick'){const ok=!data[s].binalar[b].ok;write('update',s,{binalar:{[b]:{ok,tarih:ok?new Date().toLocaleDateString('tr-TR'):''}}});return}
+  if(a==='dkopen'){ui.dk=ui.dk===s?'':s;resetView();redraw();return}
+  if(a==='dkyeni'){ui.yeni=true;ui.yeniProje=ui.proje!=='*'?ui.proje:Object.values(data).map(s=>s.proje||'').sort().pop();redraw();$('#y-ad').focus();return}
+  if(a==='dkvazgec'){ui.yeni=false;resetView();redraw();return}
+  if(a==='dkkur'){
+    const ad=$('#y-ad').value.trim(),proje=$('#y-proje')?.value??ui.yeniProje;if(!ad){say('DK adını yazın.');return}
+    const k=keyOf(proje,ad);if(!demo&&!dkGroups().some(g=>g.k===k)){drafts.push({proje,ad});saveDrafts()}
+    if(demo){say('Örnek veride yeni DK oluşturulamaz. Önce bina listenizi ekleyin.');return}
+    say('');ui.yeni=false;ui.dk=k;ui.dkq='';if(ui.proje!=='*')ui.proje=proje;resetView();redraw();$('#n-sokak')?.focus();return;
+  }
+  if(a==='ekle'){addToDK();return}
+  if(a==='dkedit'){const x=data[s].binalar[b];$('#n-sokak').value=data[s].sokak;$('#n-no').value=x.no;$('#n-kil').value=x.kil??'';$('#n-kil').focus();warn('Kıl sayısını değiştirip “Ekle”ye basın.');return}
+  if(a==='dkcikar'){const g=openGroup();if(!drafts.some(d=>keyOf(d.proje,d.ad)===g.k)){drafts.push({proje:g.proje,ad:g.ad});saveDrafts()}write('update',s,{binalar:{[b]:{dk:'',kil:null,kilNo:'',dkOk:false,dkTarih:''}}});redraw();return}
+  if(a==='dkok'||a==='dkdel'){
+    const l=all().filter(x=>x.b.dk&&dkKey(x)===ui.dk),g={};
+    if(a==='dkdel'&&ui.confirm!=='dk'){ui.confirm='dk';redraw();return}
+    const ok=!l.every(x=>x.b.dkOk),pt=a==='dkdel'?{dk:'',kil:null,kilNo:'',dkOk:false,dkTarih:''}:{dkOk:ok,dkTarih:ok?new Date().toLocaleDateString('tr-TR'):''};
+    l.forEach(x=>(g[x.sid]??={})[x.bid]=pt);
+    if(a==='dkdel'){drafts=drafts.filter(d=>keyOf(d.proje,d.ad)!==ui.dk);saveDrafts();ui.dk='';resetView()}
+    ui.confirm=null;for(const sid in g)write('update',sid,{binalar:g[sid]});
+    redraw();return;
+  }
+  if(a==='open'){ui.open=ui.open===s?null:s;ui.edit=ui.confirm=null}
+  if(a==='kalan')ui.kalan=!ui.kalan;
+  if(a==='edit'){ui.edit=[s,b];ui.confirm=null;$('#view').querySelector('.form')?.remove()}
+  if(a==='addb')ui.edit=[s,null];
+  if(a==='cancel')ui.edit=ui.confirm=null;
+  if(a==='save'){
+    const [sid,bid]=ui.edit,val=k=>$('#f-'+k)?.value.trim()??'';
+    const p={dk:val('dk'),kil:num(val('kil')),...(bid&&num(val('kil'))!==(data[sid].binalar[bid].kil??null)?{kilNo:''}:{}),s8:num(val('s8')),s4:num(val('s4')),not:val('not')};
+    let id=bid;
+    if(!bid){const no=val('no');if(!no){say('Bina numarasını yazın.');return}id='b'+hash(no);if(data[sid].binalar?.[id]){say('Bu bina zaten listede.');return}p.no=no}
+    if(bid&&norm(data[sid].binalar[bid].dk)!==norm(p.dk)){p.dkOk=false;p.dkTarih=''}
+    ui.edit=null;say('');write('update',sid,{binalar:{[id]:p}});
+  }
+  if(a==='delb'){
+    if(ui.confirm!=='b'){ui.confirm='b'}else{const [sid,bid]=ui.edit,binalar={...data[sid].binalar};delete binalar[bid];ui.edit=ui.confirm=null;write('set',sid,{proje:data[sid].proje,sokak:data[sid].sokak,binalar})}
+  }
+  if(a==='dels'){if(ui.confirm!==s)ui.confirm=s;else{ui.confirm=null;write('del',s)}}
+  if(a==='go')ui.tab='ekle';
+  if(a==='demo'){
+    real=data;demo=true;say('');$('#mode').textContent='ÖRNEK VERİ: uydurmadır, kaydedilmez. Çıkmak için sayfayı yenileyin.';
+    data={d1:{proje:'',sokak:'Örnek Sokak',binalar:{a:{no:'1',dk:'DK-01',kil:2,s8:1},b:{no:'3',dk:'DK-01',kil:4,s8:2,ok:true,tarih:'örnek'},c:{no:'5',dk:'DK-02',kil:1,s4:1}}},d2:{proje:'',sokak:'Deneme Sokak',binalar:{a:{no:'2',dk:'DK-01',kil:1,s4:1}}}};
+  }
+  if(a==='parse'){const x=$('#paste').value.replace(/\r/g,'').split('\n');const sep=x[0].includes('\t')?'\t':x[0].includes(';')?';':',';render.force=true;setRows(x.map(l=>l.split(sep)));return}
+  if(a==='noimp')imp=null;
+  if(a==='import'){render.force=true;doImport();return}
+  if(a==='csv'){exportCSV();return}
+  redraw();
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='proje'){ui.proje=t.value;redraw()}
+
+  if(t.dataset.map)imp.map[t.dataset.map]=+t.value;
+  if(t.id==='sheet'){imp.sheet=t.value;const book=imp.book;render.force=true;setRows(sheetRows(book,t.value),{book,sheets:imp.sheets,sheet:t.value})}
+  if(t.id==='file'&&t.files[0]){
+    if(!window.XLSX){say('Excel okuyucu yüklenemedi. Satırları kopyalayıp yapıştırın.');return}
+    const file=t.files[0],r=new FileReader;
+    r.onload=()=>{try{
+      let book;
+      if(/\.csv$/i.test(file.name)){let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(r.result)}catch{s=new TextDecoder('windows-1254').decode(r.result)}book=XLSX.read(s,{type:'string',raw:true})}
+      else book=XLSX.read(r.result,{type:'array'});
+      openBook(book);
+    }catch{say('Dosya okunamadı. Excel (.xlsx) veya CSV olduğunu kontrol edin.')}};
+    r.readAsArrayBuffer(file);
+  }
+});
+const sheetRows=(book,n)=>XLSX.utils.sheet_to_json(book.Sheets[n],{header:1,raw:false,defval:''});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing)return;const id=e.target.id;
+  if(id==='y-ad'){e.preventDefault();document.querySelector('[data-a=dkkur]').click()}
+  if(id==='n-sokak'){e.preventDefault();$('#n-no').focus()}
+  if(id==='n-no'){e.preventDefault();$('#n-kil').focus()}
+  if(id==='n-kil'){e.preventDefault();addToDK()}
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='n-sokak'){const g=openGroup();(ui.sokak??={})[g.k]=e.target.value;$('#n-nolar').innerHTML=noList(matchStreet(g.proje,e.target.value))}
+  if(e.target.id==='q'){ui.q=e.target.value;$('#list').innerHTML=listHTML()}
+  if(e.target.id==='dkq'){ui.dkq=e.target.value;$('#dklist').innerHTML=dkListHTML(dkGroups())}
+  if(e.target.id==='pname')imp.proje=e.target.value;
+});
+async function exportCSV(){
+  const q=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const csv=[['Proje','Sokak','Bina No','DK','Kıl','Kıl no','1:8','1:4','Yapıldı','Tarih','DK tamamlandı','Not'],...all().map(({s,b})=>[s.proje,s.sokak,b.no,b.dk,b.kil,b.kilNo,b.s8,b.s4,b.ok?'Evet':'Hayır',b.tarih,b.dkOk?'Evet':'Hayır',b.not])].map(r=>r.map(q).join(';')).join('\r\n');
+  if(dl){try{await dl.save({filename:'saha-takip.csv',data:'﻿'+csv});return}catch{}}
+  const o=$('#csvout');o.hidden=false;o.value=csv;o.select();
+  try{await navigator.clipboard.writeText(csv);say('Liste panoya kopyalandı.')}catch{say('Aşağıdaki metni seçip kopyalayın.')}
+}
+
+function localMode(){
+  db=null;try{data=JSON.parse(localStorage.getItem(LS))||{}}catch{data={}}
+  ready=true;$('#mode').textContent='Kayıtlar yalnızca bu cihazın tarayıcısında tutuluyor.';redraw();
+}
+redraw();
+(async()=>{
+  if(!window.claude?.use){localMode();return}
+  dl=await claude.use('downloads');
+  const d=await claude.use('db');
+  if(!d){localMode();return}
+  db=d;
+  const timer=setTimeout(()=>say('Kayıtlara henüz ulaşılamadı. İnternet bağlantısını kontrol edin.'),10000);
+  db.collection('sokaklar').limit(1000).onSnapshot(q=>{
+    const next={};q.docs.forEach(x=>next[x.id]=x.data());
+    if(!q.metadata.fromCache){clearTimeout(timer);if($('#msg').textContent.startsWith('Kayıtlara'))say('')}
+    ready=true;
+    if(demo){real=next;return}
+    data=next;$('#mode').textContent='Kayıtlar çevrimiçi saklanıyor.';render();
+  },()=>{clearTimeout(timer);say('Kayıtlar okunamadı. Sayfayı yenileyip tekrar deneyin.')});
+})();
+</script>
+
+</body></html>
